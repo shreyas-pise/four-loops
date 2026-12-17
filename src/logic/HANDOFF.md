@@ -1,4 +1,4 @@
-# DunderFlow / Prakash / CP1
+# CargoSync / Prakash / CP1
 This folder belongs inside the app's source directory as src/logic/. If the team puts the app in app/, the final location is app/src/logic/. Keep a single copy. package.json inside logic only tells Node to read ES modules. No install or second application is needed here.
 
 ## Quick checks
