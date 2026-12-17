@@ -18,7 +18,7 @@ class BoardErrorBoundary extends Component {
     if (this.state.message) {
       return (
         <main className="gate">
-          <p className="eyebrow">DunderFlow</p>
+          <p className="eyebrow">CargoSync</p>
           <h1>The board stopped</h1>
           <p role="alert">{this.state.message}</p>
         </main>
@@ -31,7 +31,7 @@ class BoardErrorBoundary extends Component {
 function Gate({ title, children }) {
   return (
     <main className="gate">
-      <p className="eyebrow">DunderFlow</p>
+      <p className="eyebrow">CargoSync</p>
       <h1>{title}</h1>
       {children}
     </main>

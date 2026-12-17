@@ -59,7 +59,7 @@ export function LiveBoard({ user, useShipments, logout, sessionError }) {
     <div className="shell">
       <header className="top">
         <div>
-          <p className="eyebrow">DunderFlow</p>
+          <p className="eyebrow">CargoSync</p>
           <h1>Live board</h1>
         </div>
         <div className="top-actions">
