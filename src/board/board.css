@@ -1,0 +1,251 @@
+:root {
+  color-scheme: light;
+  font-family: "Segoe UI", sans-serif;
+  font-size: 18px;
+  line-height: 1.4;
+  background: #f4f6f8;
+  color: #14181d;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  min-height: 48px;
+  border: 3px solid #14181d;
+  border-radius: 10px;
+  background: #2457d6;
+  color: #fff;
+  padding: 0.55rem 1rem;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+input {
+  display: block;
+  width: 100%;
+  margin-top: 0.35rem;
+  min-height: 48px;
+  border: 2px solid #14181d;
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+  background: #fff;
+}
+
+label { font-weight: 650; }
+
+h1 {
+  margin: 0.15rem 0 0.4rem;
+  font-size: 2.2rem;
+  line-height: 1.1;
+}
+
+h2 { margin: 0 0 0.6rem; font-size: 1.5rem; }
+h3 { margin: 1rem 0 0.35rem; font-size: 1.15rem; }
+
+p { margin: 0.35rem 0; }
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gate,
+.shell {
+  width: min(1120px, calc(100% - 1.5rem));
+  margin: 0 auto;
+  padding: 1rem 0 2rem;
+}
+
+.stack { display: grid; gap: 0.85rem; }
+
+.top,
+.layout {
+  display: grid;
+  gap: 1rem;
+}
+
+.top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.role {
+  display: inline-block;
+  margin-right: 0.5rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.uid {
+  color: #3d4650;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.banner {
+  margin: 0.8rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.banner.live { background: #e5f6ec; color: #0d5a32; }
+.banner.stale { background: #fff1d6; color: #6b3d00; }
+
+.shipment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.row {
+  width: 100%;
+  display: grid;
+  gap: 0.2rem;
+  text-align: left;
+  background: #fff;
+  color: #14181d;
+  border-color: #c5ced6;
+}
+
+.row.selected {
+  border-color: #2457d6;
+  box-shadow: inset 0 0 0 2px #2457d6;
+}
+
+.ship-id {
+  font-size: 1.35rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.route,
+.hero {
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.status {
+  display: inline-block;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.status-DELIVERED { color: #0d5a32; }
+.status-PARTIAL { color: #8a4b00; }
+.status-IN_TRANSIT { color: #1d3f91; }
+.status-CREATED { color: #3d4650; }
+
+.overdue {
+  color: #9d1230;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: 0.7rem;
+}
+
+.tile {
+  min-height: 5.6rem;
+  padding: 0.7rem;
+  border: 3px solid #3d4650;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.tile strong {
+  display: block;
+  font-size: 1.7rem;
+}
+
+.tile.confirmed { border-color: #0d5a32; background: #eef8f2; }
+.tile.unconfirmed { border-color: #8a4b00; background: #fff6e5; }
+.tile.unknown { border-color: #3d4650; }
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  margin: 0;
+}
+
+.facts div {
+  background: #fff;
+  border: 2px solid #d5dde4;
+  border-radius: 12px;
+  padding: 0.7rem;
+}
+
+.facts dt { color: #3d4650; }
+.facts dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.timeline {
+  margin: 0;
+  padding-left: 1.3rem;
+  display: grid;
+  gap: 0.8rem;
+}
+
+.timeline .duplicate strong { color: #9d1230; }
+.timeline .unconfirmed strong { color: #8a4b00; }
+
+.detail {
+  background: #fff;
+  border: 2px solid #d5dde4;
+  border-radius: 16px;
+  padding: 1rem;
+}
+
+[role="alert"] {
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: #ffe8ec;
+  color: #9d1230;
+  font-weight: 700;
+}
+
+@media (min-width: 900px) {
+  :root { font-size: 20px; }
+
+  .top {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+  }
+
+  .layout {
+    grid-template-columns: minmax(16rem, 0.85fr) minmax(0, 1.3fr);
+    align-items: start;
+  }
+}
