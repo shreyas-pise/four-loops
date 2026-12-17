@@ -1,0 +1,55 @@
+.shipment-actions {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.shipment-actions__section {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1rem;
+  border: 2px solid #d5dde4;
+  border-radius: 12px;
+  background: #f9fafb;
+}
+
+.shipment-actions__section h3 {
+  margin: 0;
+}
+
+.shipment-actions__form {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.shipment-actions__wide {
+  grid-column: 1 / -1;
+}
+
+.shipment-actions__receive {
+  margin-top: 0.25rem;
+}
+
+.shipment-actions__feedback {
+  margin: 0;
+  font-weight: 700;
+}
+
+.shipment-actions__feedback--success {
+  color: #0d5a32;
+}
+
+.shipment-actions__feedback--info {
+  color: #3d4650;
+}
+
+@media (min-width: 560px) {
+  .shipment-actions__form:not(.shipment-actions__receive) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shipment-actions__receive {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}

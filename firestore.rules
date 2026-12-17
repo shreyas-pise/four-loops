@@ -61,15 +61,15 @@ service cloud.firestore {
         ])
         && validSite(data.origin)
         && validSite(data.destination)
-        && data.origin != data.destination
+        && data.origin.trim().lower() != data.destination.trim().lower()
         && data.palletCount is int
         && data.palletCount >= 1
-        && data.palletCount <= 1000
+        && data.palletCount <= 20
         && data.cartonsPerPallet is int
         && data.cartonsPerPallet >= 1
         && data.cartonsPerPallet <= 10000
         && data.dueAtMs is int
-        && data.dueAtMs > 0
+        && data.dueAtMs > request.time.toMillis()
         && data.createdAt == request.time
         && data.createdBy == request.auth.uid;
     }
