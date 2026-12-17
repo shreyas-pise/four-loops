@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { ShipmentActions, getSummary } from "./contracts.js";
+import { ForecastAdvisor } from "./ForecastAdvisor.jsx";
+import { RouteMap } from "./RouteMap.jsx";
 import {
   buildTimeline,
   confirmedLine,
@@ -39,6 +41,7 @@ export function LiveBoard({ user, useShipments, logout, sessionError }) {
   const feedError = errorText(snapshot?.error);
   const [selectedId, setSelectedId] = useState(null);
   const [selectNote, setSelectNote] = useState(null);
+  const [restockDraft, setRestockDraft] = useState(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -48,10 +51,22 @@ export function LiveBoard({ user, useShipments, logout, sessionError }) {
   }, []);
 
   const parsed = visibleRows(rows);
-  const selectedRow = parsed.visible.find((row) => row.shipment.id === selectedId) ?? null;
+  const rowsWithSummary = parsed.visible.map((row) => {
+    const derived = summaryOf(getSummary, row.shipment, row.events, nowMs);
+    return {
+      shipment: row.shipment,
+      events: Array.isArray(row.events) ? row.events : [],
+      summary: derived.summary,
+      summaryError: derived.error,
+    };
+  });
+  const selectedRow = rowsWithSummary.find((row) => row.shipment.id === selectedId) ?? null;
   const selectedShipment = selectedRow?.shipment ?? null;
-  const selectedEvents = Array.isArray(selectedRow?.events) ? selectedRow.events : [];
-  const selectedSummary = summaryOf(getSummary, selectedShipment, selectedEvents, nowMs);
+  const selectedEvents = selectedRow?.events ?? [];
+  const selectedSummary = {
+    summary: selectedRow?.summary ?? null,
+    error: selectedRow?.summaryError ?? null,
+  };
   const connection = liveLabel({ loading, stale, error: feedError });
   const isLive = connection === "Live";
   const bannerState = feedError ? "error" : isLive ? "live" : "stale";
@@ -126,13 +141,12 @@ export function LiveBoard({ user, useShipments, logout, sessionError }) {
             <p role="status">{parsed.hidden.length} row{parsed.hidden.length === 1 ? "" : "s"} hidden because the id was not a string.</p>
           ) : null}
           <ul className="shipment-list">
-            {parsed.visible.map((row, index) => {
+            {rowsWithSummary.map((row, index) => {
               const shipment = row.shipment;
-              const derived = summaryOf(getSummary, shipment, row.events, nowMs);
-              const status = typeof derived.summary?.status === "string" ? derived.summary.status : null;
-              const confirmed = derived.summary?.confirmedPallets;
+              const status = typeof row.summary?.status === "string" ? row.summary.status : null;
+              const confirmed = row.summary?.confirmedPallets;
               const selected = shipment.id === selectedId;
-              const isOverdue = Boolean(derived.summary?.overdue);
+              const isOverdue = Boolean(row.summary?.overdue);
               return (
                 <li key={shipment.id} style={{ "--stagger": `${Math.min(index, 12) * 35}ms` }}>
                   <button
@@ -168,28 +182,57 @@ export function LiveBoard({ user, useShipments, logout, sessionError }) {
           </ul>
         </section>
 
-        <section className="detail" aria-labelledby="selection-title">
-          <h2 id="selection-title">Selected shipment</h2>
-          <SelectionBody
-            selectedId={selectedId}
-            shipment={selectedShipment}
-            events={selectedEvents}
-            summary={selectedSummary.summary}
-            summaryError={selectedSummary.error}
+        <div className="workspace-main">
+          <ForecastAdvisor
+            rows={parsed.visible}
+            nowMs={nowMs}
+            userRole={user.role}
+            onPrefillRestock={(rec) =>
+              setRestockDraft({
+                key: Date.now(),
+                origin: rec.origin,
+                destination: rec.destination,
+                palletCount: rec.palletCount,
+                cartonsPerPallet: rec.cartonsPerPallet,
+              })
+            }
           />
-          {ShipmentActions ? (
-            <ShipmentActions
-              user={user}
+
+          <RouteMap
+            shipments={rowsWithSummary}
+            selectedId={selectedId}
+            nowMs={nowMs}
+            onSelectShipment={(id) => {
+              setSelectNote(null);
+              setSelectedId(id);
+            }}
+          />
+
+          <section className="detail" aria-labelledby="selection-title">
+            <h2 id="selection-title">Selected shipment</h2>
+            <SelectionBody
+              selectedId={selectedId}
               shipment={selectedShipment}
+              events={selectedEvents}
               summary={selectedSummary.summary}
-              onCreated={onCreated}
+              summaryError={selectedSummary.error}
             />
-          ) : (
-            <p role="status">
-              Shipment actions are not on this tree. Expected Shreyas's src/shipments/ShipmentActions.jsx. No second form is shown here.
-            </p>
-          )}
-        </section>
+            {ShipmentActions ? (
+              <ShipmentActions
+                user={user}
+                shipment={selectedShipment}
+                summary={selectedSummary.summary}
+                onCreated={onCreated}
+                onSelectShipment={onCreated}
+                restockDraft={restockDraft}
+              />
+            ) : (
+              <p role="status">
+                Shipment actions are not on this tree. Expected Shreyas's src/shipments/ShipmentActions.jsx. No second form is shown here.
+              </p>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   );

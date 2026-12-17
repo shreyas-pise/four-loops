@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createShipment, dispatchShipment, receivePallet } from "../logic/actions.js";
+import { PalletQrLabels, QrPalletScanner } from "./PalletQrTools.jsx";
 import "./shipmentActions.css";
 
 function errorMessage(error, fallback) {
@@ -14,7 +15,7 @@ function localDateTimeValue(timestamp) {
   return date.toISOString().slice(0, 16);
 }
 
-export default function ShipmentActions({ user, shipment, summary, onCreated }) {
+export default function ShipmentActions({ user, shipment, summary, onCreated, onSelectShipment, restockDraft }) {
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
   const [palletCount, setPalletCount] = useState("");
@@ -23,9 +24,11 @@ export default function ShipmentActions({ user, shipment, summary, onCreated }) 
   const [createPending, setCreatePending] = useState(false);
   const [createFeedback, setCreateFeedback] = useState(null);
   const [palletNo, setPalletNo] = useState("");
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
   const [actionFeedback, setActionFeedback] = useState(null);
   const actionInFlight = useRef(false);
+  const createSectionRef = useRef(null);
   const selectedId = typeof shipment?.id === "string" && shipment.id.trim()
     ? shipment.id
     : null;
@@ -36,6 +39,20 @@ export default function ShipmentActions({ user, shipment, summary, onCreated }) 
     setPalletNo("");
     setActionFeedback(null);
   }, [selectedId]);
+
+  useEffect(() => {
+    if (!restockDraft?.key) return;
+    setOrigin(restockDraft.origin ?? "");
+    setDestination(restockDraft.destination ?? "");
+    setPalletCount(String(restockDraft.palletCount ?? ""));
+    setCartonsPerPallet(String(restockDraft.cartonsPerPallet ?? ""));
+    setDueAt(localDateTimeValue(Date.now() + 24 * 60 * 60 * 1000));
+    setCreateFeedback({
+      type: "info",
+      text: `Pre-filled restock load for ${restockDraft.destination}. Review due time and click Create load.`,
+    });
+    createSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [restockDraft]);
 
   async function submitCreate(event) {
     event.preventDefault();
@@ -143,11 +160,47 @@ export default function ShipmentActions({ user, shipment, summary, onCreated }) 
   const actionIsPending = Boolean(pendingAction);
   const currentFeedback = actionFeedback?.shipmentId === selectedId ? actionFeedback : null;
   const pendingNos = Array.isArray(summary?.pendingNos) ? summary.pendingNos : [];
+  const selectShipment = typeof onSelectShipment === "function" ? onSelectShipment : onCreated;
+
+  function handleQrDecoded({ shipmentId, palletNo: scannedPallet }) {
+    if (selectedId === shipmentId && isKnownShipment) {
+      if (!isDispatched) {
+        setActionFeedback({
+          shipmentId: selectedId,
+          type: "error",
+          text: isCreated
+            ? "Dispatch this shipment before receiving pallets."
+            : "Receipt is unavailable until shipment status is known.",
+        });
+        return;
+      }
+      if (scannedPallet < 1 || scannedPallet > shipment.palletCount) {
+        setActionFeedback({
+          shipmentId: selectedId,
+          type: "error",
+          text: `Pallet P${scannedPallet} is outside this shipment (1–${shipment.palletCount}).`,
+        });
+        return;
+      }
+      runAction("receive", selectedId, () => receivePallet(selectedId, scannedPallet), scannedPallet);
+      return;
+    }
+
+    if (typeof selectShipment === "function") {
+      selectShipment(shipmentId);
+    }
+    setActionFeedback({
+      shipmentId,
+      type: "info",
+      text: `Selected ${shipmentId} from QR (P${scannedPallet}). Scan again or click Confirm receipt to record P${scannedPallet}.`,
+    });
+    window.setTimeout(() => setPalletNo(String(scannedPallet)), 0);
+  }
 
   return (
     <section className="shipment-actions" aria-label="Shipment actions">
       {canCreate ? (
-        <div className="shipment-actions__section">
+        <div ref={createSectionRef} className="shipment-actions__section">
           <div className="shipment-actions__header">
             <h3>Create a load</h3>
             <span className="shipment-actions__tag">Ops</span>
@@ -257,12 +310,40 @@ export default function ShipmentActions({ user, shipment, summary, onCreated }) 
         </div>
       ) : null}
 
+      {isKnownShipment ? (
+        <div className="shipment-actions__section qr-section">
+          <div className="shipment-actions__header">
+            <h3>Pallet QR labels</h3>
+            <span className="shipment-actions__tag">QR</span>
+          </div>
+          <p className="shipment-actions__note">
+            Print or download QR labels encoding <code>CARGOSYNC:{shipment.id}:P1…P{shipment.palletCount}</code>.
+          </p>
+          <PalletQrLabels shipment={shipment} />
+        </div>
+      ) : null}
+
       {isReceiver ? (
         <div className="shipment-actions__section">
           <div className="shipment-actions__header">
             <h3>Confirm receipt</h3>
-            <span className="shipment-actions__tag shipment-actions__tag--receiver">Receiver</span>
+            <div className="shipment-actions__header-right">
+              <button
+                type="button"
+                className="qr-toggle-btn"
+                aria-expanded={scannerOpen}
+                onClick={() => setScannerOpen((prev) => !prev)}
+              >
+                {scannerOpen ? "Close QR scanner" : "QR scanner"}
+              </button>
+              <span className="shipment-actions__tag shipment-actions__tag--receiver">Receiver</span>
+            </div>
           </div>
+
+          {scannerOpen ? (
+            <QrPalletScanner onDecoded={handleQrDecoded} disabled={actionIsPending} />
+          ) : null}
+
           {isKnownShipment ? (
             <>
               <div className="shipment-actions__summary">
@@ -339,7 +420,9 @@ export default function ShipmentActions({ user, shipment, summary, onCreated }) 
               )}
             </>
           ) : (
-            <p className="shipment-actions__note" role="status">Select a known shipment to confirm a pallet receipt.</p>
+            <p className="shipment-actions__note" role="status">
+              Select a known shipment or open the QR scanner above to confirm a pallet receipt.
+            </p>
           )}
           {currentFeedback ? (
             <p className={`shipment-actions__feedback shipment-actions__feedback--${currentFeedback.type}`}

@@ -7,10 +7,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test src/board/present.test.js src/logic/backend.test.mjs"
+    "test": "node --test src/board/present.test.js src/board/routeGeo.test.js src/logic/backend.test.mjs src/logic/forecast.test.mjs src/shipments/qr.test.js"
   },
   "dependencies": {
     "firebase": "^13.5.1",
+    "jsqr": "^1.4.0",
+    "leaflet": "^1.9.4",
+    "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
