@@ -142,17 +142,22 @@ export default function ShipmentActions({ user, shipment, summary, onCreated }) 
   const isReceiver = user?.role === "receiver";
   const actionIsPending = Boolean(pendingAction);
   const currentFeedback = actionFeedback?.shipmentId === selectedId ? actionFeedback : null;
+  const pendingNos = Array.isArray(summary?.pendingNos) ? summary.pendingNos : [];
 
   return (
     <section className="shipment-actions" aria-label="Shipment actions">
       {canCreate ? (
         <div className="shipment-actions__section">
-          <h3>Create a load</h3>
+          <div className="shipment-actions__header">
+            <h3>Create a load</h3>
+            <span className="shipment-actions__tag">Ops</span>
+          </div>
           <form className="shipment-actions__form" onSubmit={submitCreate}>
             <label>
               Origin
               <input
                 autoComplete="off"
+                placeholder="e.g. Scranton"
                 required
                 value={origin}
                 onChange={(event) => setOrigin(event.target.value)}
@@ -162,6 +167,7 @@ export default function ShipmentActions({ user, shipment, summary, onCreated }) 
               Destination
               <input
                 autoComplete="off"
+                placeholder="e.g. Albany"
                 required
                 value={destination}
                 onChange={(event) => setDestination(event.target.value)}
@@ -174,6 +180,7 @@ export default function ShipmentActions({ user, shipment, summary, onCreated }) 
                 min="1"
                 max="20"
                 step="1"
+                placeholder="1–20"
                 required
                 value={palletCount}
                 onChange={(event) => setPalletCount(event.target.value)}
@@ -186,6 +193,7 @@ export default function ShipmentActions({ user, shipment, summary, onCreated }) 
                 min="1"
                 max="10000"
                 step="1"
+                placeholder="1–10000"
                 required
                 value={cartonsPerPallet}
                 onChange={(event) => setCartonsPerPallet(event.target.value)}
@@ -201,7 +209,8 @@ export default function ShipmentActions({ user, shipment, summary, onCreated }) 
                 onChange={(event) => setDueAt(event.target.value)}
               />
             </label>
-            <button type="submit" disabled={createPending}>
+            <button type="submit" className="btn-primary shipment-actions__wide" disabled={createPending}>
+              {createPending ? <span className="btn-spinner" aria-hidden="true" /> : null}
               {createPending ? "Creating load…" : "Create load"}
             </button>
           </form>
@@ -216,19 +225,26 @@ export default function ShipmentActions({ user, shipment, summary, onCreated }) 
 
       {isOps && isKnownShipment ? (
         <div className="shipment-actions__section">
-          <h3>Dispatch</h3>
+          <div className="shipment-actions__header">
+            <h3>Dispatch</h3>
+            <span className="shipment-actions__tag">Ops</span>
+          </div>
           {isCreated ? (
             <button
               type="button"
+              className="btn-primary"
               disabled={actionIsPending}
               onClick={() => runAction("dispatch", selectedId, () => dispatchShipment(selectedId))}
             >
+              {pendingAction?.shipmentId === selectedId && pendingAction?.kind === "dispatch" ? (
+                <span className="btn-spinner" aria-hidden="true" />
+              ) : null}
               {pendingAction?.shipmentId === selectedId && pendingAction?.kind === "dispatch"
                 ? "Dispatching…"
                 : "Dispatch load"}
             </button>
           ) : (
-            <p role="status">
+            <p className="shipment-actions__note" role="status">
               {status ? `Dispatch is unavailable while shipment status is ${status}.` : "Dispatch is unavailable until shipment status is known."}
             </p>
           )}
@@ -243,12 +259,17 @@ export default function ShipmentActions({ user, shipment, summary, onCreated }) 
 
       {isReceiver ? (
         <div className="shipment-actions__section">
-          <h3>Confirm receipt</h3>
+          <div className="shipment-actions__header">
+            <h3>Confirm receipt</h3>
+            <span className="shipment-actions__tag shipment-actions__tag--receiver">Receiver</span>
+          </div>
           {isKnownShipment ? (
             <>
-              <p><strong>Shipment:</strong> {shipment.id}</p>
-              <p><strong>Route:</strong> {shipment.origin} to {shipment.destination}</p>
-              <p><strong>Pallets:</strong> {shipment.palletCount}</p>
+              <div className="shipment-actions__summary">
+                <p><strong>Shipment:</strong> <code>{shipment.id}</code></p>
+                <p><strong>Route:</strong> {shipment.origin} → {shipment.destination}</p>
+                <p><strong>Pallets:</strong> {shipment.palletCount}</p>
+              </div>
               {isDispatched ? (
                 <form
                   className="shipment-actions__form shipment-actions__receive"
@@ -266,6 +287,23 @@ export default function ShipmentActions({ user, shipment, summary, onCreated }) 
                     runAction("receive", selectedId, () => receivePallet(selectedId, number), number);
                   }}
                 >
+                  {pendingNos.length > 0 ? (
+                    <div className="shipment-actions__quick">
+                      <span className="shipment-actions__quick-label">Quick fill pending:</span>
+                      <div className="shipment-actions__chips">
+                        {pendingNos.map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            className={`quick-chip ${Number(palletNo) === n ? "is-active" : ""}`}
+                            onClick={() => setPalletNo(String(n))}
+                          >
+                            P{n}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
                   <label>
                     Pallet number
                     <input
@@ -273,21 +311,27 @@ export default function ShipmentActions({ user, shipment, summary, onCreated }) 
                       min="1"
                       max={shipment.palletCount}
                       step="1"
+                      placeholder={`1–${shipment.palletCount}`}
                       required
                       value={palletNo}
                       onChange={(event) => setPalletNo(event.target.value)}
                       aria-describedby="shipment-pallet-help"
                     />
                   </label>
-                  <p id="shipment-pallet-help">Enter a number from 1 to {shipment.palletCount}; for example, 1 means P1.</p>
-                  <button type="submit" disabled={actionIsPending}>
+                  <button type="submit" className="btn-primary" disabled={actionIsPending}>
+                    {pendingAction?.shipmentId === selectedId && pendingAction?.kind === "receive" ? (
+                      <span className="btn-spinner" aria-hidden="true" />
+                    ) : null}
                     {pendingAction?.shipmentId === selectedId && pendingAction?.kind === "receive"
                       ? "Saving receipt…"
                       : "Confirm receipt"}
                   </button>
+                  <p id="shipment-pallet-help" className="shipment-actions__help">
+                    Enter a number from 1 to {shipment.palletCount}; for example, 1 means P1.
+                  </p>
                 </form>
               ) : (
-                <p role="status">
+                <p className="shipment-actions__note" role="status">
                   {isCreated
                     ? "Receipt is unavailable before dispatch."
                     : "Receipt is unavailable until shipment status is known."}
@@ -295,7 +339,7 @@ export default function ShipmentActions({ user, shipment, summary, onCreated }) 
               )}
             </>
           ) : (
-            <p role="status">Select a known shipment to confirm a pallet receipt.</p>
+            <p className="shipment-actions__note" role="status">Select a known shipment to confirm a pallet receipt.</p>
           )}
           {currentFeedback ? (
             <p className={`shipment-actions__feedback shipment-actions__feedback--${currentFeedback.type}`}

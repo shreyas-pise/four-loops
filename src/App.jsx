@@ -3,6 +3,18 @@ import { LiveBoard } from "./board/LiveBoard.jsx";
 import { dataApi, sessionApiReady } from "./board/contracts.js";
 import { errorText, isAllowedRole } from "./board/present.js";
 
+function BrandMark() {
+  return (
+    <span className="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+        <path d="m3.3 7 8.7 5 8.7-5" />
+        <path d="M12 22V12" />
+      </svg>
+    </span>
+  );
+}
+
 class BoardErrorBoundary extends Component {
   constructor(props) {
     super(props);
@@ -18,9 +30,14 @@ class BoardErrorBoundary extends Component {
     if (this.state.message) {
       return (
         <main className="gate">
-          <p className="eyebrow">CargoSync</p>
-          <h1>The board stopped</h1>
-          <p role="alert">{this.state.message}</p>
+          <div className="gate-card">
+            <div className="brand-row">
+              <BrandMark />
+              <p className="eyebrow">CargoSync</p>
+            </div>
+            <h1>The board stopped</h1>
+            <p role="alert">{this.state.message}</p>
+          </div>
         </main>
       );
     }
@@ -31,9 +48,14 @@ class BoardErrorBoundary extends Component {
 function Gate({ title, children }) {
   return (
     <main className="gate">
-      <p className="eyebrow">CargoSync</p>
-      <h1>{title}</h1>
-      {children}
+      <div className="gate-card">
+        <div className="brand-row">
+          <BrandMark />
+          <p className="eyebrow">CargoSync</p>
+        </div>
+        <h1>{title}</h1>
+        {children}
+      </div>
     </main>
   );
 }
@@ -67,7 +89,7 @@ function SignedOut({ login, error }) {
 
   return (
     <Gate title="Sign in">
-      <p>Use the operations or receiver account for this network.</p>
+      <p className="gate-subtitle">Use the operations or receiver account for this network.</p>
       {shownError ? <p role="alert">{shownError}</p> : null}
       <form className="stack" onSubmit={onSubmit}>
         <label>
@@ -75,6 +97,7 @@ function SignedOut({ login, error }) {
           <input
             type="email"
             autoComplete="username"
+            placeholder="ops@cargosync.example"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
           />
@@ -84,12 +107,14 @@ function SignedOut({ login, error }) {
           <input
             type="password"
             autoComplete="current-password"
+            placeholder="••••••••"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
         </label>
-        <button type="submit" disabled={submitting}>
-          {submitting ? "Signing in" : "Sign in"}
+        <button type="submit" className="btn-primary" disabled={submitting}>
+          {submitting ? <span className="btn-spinner" aria-hidden="true" /> : null}
+          {submitting ? "Signing in…" : "Sign in"}
         </button>
       </form>
     </Gate>
@@ -100,9 +125,9 @@ function AccessDenied({ role, logout, error }) {
   return (
     <Gate title="Access denied">
       <p role="alert">This account cannot open the live board. Allowed roles are ops and receiver.</p>
-      <p>Signed-in role: {role || "none"}</p>
+      <p className="gate-subtitle">Signed-in role: {role || "none"}</p>
       {error ? <p role="alert">{error}</p> : null}
-      <button type="button" onClick={() => logout()}>Log out</button>
+      <button type="button" className="btn-secondary" onClick={() => logout()}>Log out</button>
     </Gate>
   );
 }
@@ -116,7 +141,10 @@ function SessionShell() {
   if (loading) {
     return (
       <Gate title="Checking session">
-        <p role="status">Loading the current session.</p>
+        <div className="session-loader" role="status">
+          <span className="spinner-ring" aria-hidden="true" />
+          <span>Loading the current session.</span>
+        </div>
         {error ? <p role="alert">{error}</p> : null}
       </Gate>
     );
@@ -132,7 +160,7 @@ function SessionShell() {
     return (
       <Gate title="Shipments are not connected">
         <p role="alert">src/data/index.js needs a named useShipments export before the board can load rows.</p>
-        <button type="button" onClick={() => dataApi.logout()}>Log out</button>
+        <button type="button" className="btn-secondary" onClick={() => dataApi.logout()}>Log out</button>
       </Gate>
     );
   }
