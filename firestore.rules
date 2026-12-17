@@ -1,0 +1,137 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function staffDocPath(uid) {
+      return /databases/$(database)/documents/staff/$(uid);
+    }
+
+    function staffRole() {
+      return get(staffDocPath(request.auth.uid)).data.role;
+    }
+
+    function hasValidStaffRole() {
+      return isSignedIn()
+        && exists(staffDocPath(request.auth.uid))
+        && (staffRole() in ['ops', 'receiver']);
+    }
+
+    function isOps() {
+      return isSignedIn()
+        && exists(staffDocPath(request.auth.uid))
+        && staffRole() == 'ops';
+    }
+
+    function isReceiver() {
+      return isSignedIn()
+        && exists(staffDocPath(request.auth.uid))
+        && staffRole() == 'receiver';
+    }
+
+    function validSite(value) {
+      return value is string
+        && value.size() >= 1
+        && value.size() <= 120
+        && value.trim().size() >= 1;
+    }
+
+    function validShipmentData(data) {
+      return data.keys().hasAll([
+          'origin',
+          'destination',
+          'palletCount',
+          'cartonsPerPallet',
+          'dueAtMs',
+          'createdAt',
+          'createdBy'
+        ])
+        && data.keys().hasOnly([
+          'origin',
+          'destination',
+          'palletCount',
+          'cartonsPerPallet',
+          'dueAtMs',
+          'createdAt',
+          'createdBy'
+        ])
+        && validSite(data.origin)
+        && validSite(data.destination)
+        && data.origin != data.destination
+        && data.palletCount is int
+        && data.palletCount >= 1
+        && data.palletCount <= 1000
+        && data.cartonsPerPallet is int
+        && data.cartonsPerPallet >= 1
+        && data.cartonsPerPallet <= 10000
+        && data.dueAtMs is int
+        && data.dueAtMs > 0
+        && data.createdAt == request.time
+        && data.createdBy == request.auth.uid;
+    }
+
+    function validEventBase(data) {
+      return data.keys().hasAll(['type', 'palletNo', 'at', 'actorUid'])
+        && data.keys().hasOnly(['type', 'palletNo', 'at', 'actorUid'])
+        && data.at == request.time
+        && data.actorUid == request.auth.uid;
+    }
+
+    function shipmentPath(shipmentId) {
+      return /databases/$(database)/documents/shipments/$(shipmentId);
+    }
+
+    function dispatchEventPath(shipmentId) {
+      return /databases/$(database)/documents/shipments/$(shipmentId)/events/dispatch;
+    }
+
+    match /staff/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /shipments/{shipmentId} {
+      allow read: if hasValidStaffRole();
+      allow create: if isOps()
+        && shipmentId is string
+        && shipmentId.matches('^[A-Za-z0-9_-]{1,128}$')
+        && validShipmentData(request.resource.data);
+      allow update, delete: if false;
+
+      match /events/{eventId} {
+        allow read: if hasValidStaffRole();
+        allow create: if exists(shipmentPath(shipmentId))
+          && validEventBase(request.resource.data)
+          && (
+            (
+              isOps()
+              && eventId == 'dispatch'
+              && request.resource.data.type == 'DISPATCHED'
+              && request.resource.data.palletNo is int
+              && request.resource.data.palletNo == 0
+            )
+            ||
+            (
+              isReceiver()
+              && exists(dispatchEventPath(shipmentId))
+              && request.resource.data.type == 'RECEIVED'
+              && request.resource.data.palletNo is int
+              && request.resource.data.palletNo >= 1
+              && request.resource.data.palletNo <= get(shipmentPath(shipmentId)).data.palletCount
+              && eventId == ('p' + string(request.resource.data.palletNo))
+            )
+          );
+        allow update, delete: if false;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
