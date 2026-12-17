@@ -1,6 +1,6 @@
 # four-loops
 
-## DunderFlow Firebase Setup & Data Contract (CP1)
+## CargoSync Firebase Setup & Data Contract (CP1)
 
 ### Files
 - `src/data/firebase.js` — Modular Firebase Web SDK initialization (`app`, `auth`, `db`, `REQUIRED_FIREBASE_ENV_VARS`, `missingEnvVars`)
