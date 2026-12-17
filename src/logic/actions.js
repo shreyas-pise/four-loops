@@ -1,7 +1,7 @@
 // Integration point. Godwin supplies the shared Firebase Web SDK instances.
 import { collection, doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../data/firebase.js';
-import { makeActions } from '../commands.js';
+import { makeActions } from './commands.js';
 
 const actions = makeActions({
   userId: () => auth.currentUser?.uid,

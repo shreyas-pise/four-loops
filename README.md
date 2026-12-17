@@ -70,8 +70,8 @@ Copy `.env.example` to a local gitignored `.env` and fill in your Firebase Web A
    }
    ```
    - No `id` field stored inside the document.
-   - `origin != destination`, non-empty strings (`1..120` chars).
-   - `palletCount` int `1..1000`, `cartonsPerPallet` int `1..10000`, `dueAtMs` int `> 0`.
+   - Origin and destination are non-empty strings (`1..120` chars) and differ case-insensitively after trimming.
+   - `palletCount` int `1..20`, `cartonsPerPallet` int `1..10000`, and `dueAtMs` is a future epoch-milliseconds integer.
 
 3. **`shipments/{shipmentId}/events/{eventId}`** *(parent shipment must exist; immutable)*
    - **Dispatch** (`ops` only, document ID must be `dispatch`):
@@ -106,5 +106,5 @@ Copy `.env.example` to a local gitignored `.env` and fill in your Firebase Web A
 5. **Verify Rules (Rules Playground / authenticated app):**
    - Unauthenticated read/write is denied.
    - Signed-in user can `get` only their own `staff/{uid}` document; `list` and writes are denied.
-   - `ops` can create `shipments/{id}` and `events/dispatch`, and is denied on `events/p1` or any update/delete.
-   - `receiver` is denied on `shipments/{id}` and `events/dispatch`, denied on `events/p1` before `events/dispatch` exists, allowed on `events/p1..pN` after dispatch, and denied on duplicate writes or out-of-range keys (`p{N+1}`).
+   - Both staff roles can read shipments and events. `ops` can create a valid shipment and `events/dispatch`, but is denied on receipt events and any update/delete.
+   - `receiver` cannot create/update/delete shipments or dispatch events; receipt creation is denied before dispatch, allowed for `p1..pN` after dispatch, and denied on duplicate writes or out-of-range keys (`p{N+1}`).
